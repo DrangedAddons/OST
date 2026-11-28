@@ -2,12 +2,12 @@
 ## Title: OST
 ## Notes: Browse and play the game's music, keep favourites and playlists, and set rules for which playlist replaces the zone music where and when.
 ## Author: Dranged
-## Version: 0.1.0
+## Version: 0.2.0
 ## X-DrangedAddons-Games: _forever_
 ## X-DrangedHub-Frame: OSTConfig
 ## X-DrangedHub-Open: /ost config
 ## X-DrangedHub-Crop: 42
-## X-DrangedHub-Actions: Music browser=/ost
+## X-DrangedHub-Actions: Music browser=/ost; Show the track box=/ost box
 ## IconTexture: Interface\AddOns\OST\icon
 ## AddonCompartmentFunc: OST_OnCompartmentClick
 ## SavedVariables: OSTDB
@@ -23,5 +23,7 @@ Data.lua
 Core.lua
 Player.lua
 Rules.lua
+Zone.lua
+Box.lua
 UI.lua
 Config.lua

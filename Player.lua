@@ -6,9 +6,10 @@
 -- own music, and loops it until StopMusic(). The game doesn't say when a track
 -- ends, so the lengths in Data.lua time the move to the next one.
 --
--- Two things can own the player: the user ("manual": a click in the window or
--- /ost play) and a rule (Rules.lua). Manual playback wins until it finishes or
--- is stopped; then the rules are asked again.
+-- Three things can own the player: the user ("manual": a click in the window
+-- or /ost play), a rule (Rules.lua), and the zone's own music played by OST
+-- ("zone", Zone.lua). Manual playback wins until it finishes or is stopped;
+-- then the rules are asked again, and with no rule the zone's music plays.
 local ADDON, NS = ...
 
 local SILENCE = "Interface\\AddOns\\" .. ADDON .. "\\silence.mp3"
@@ -66,6 +67,7 @@ local function PlayAt(pos)
     P.ends = P.started + math.max(3, NS.TrackLen(P.id) - EARLY)
     PlayMusic(P.id)
     NS.Changed()
+    if NS.TrackStarted then NS.TrackStarted(P.id) end
 end
 
 -- owner "manual" or "rule". ids is copied, so editing a playlist doesn't
@@ -103,6 +105,12 @@ local function Finish()
 end
 
 local function Advance(dir)
+    if P.owner == "zone" then
+        -- Zone music has no queue: forward is another track of the zone, back
+        -- starts this one again.
+        if dir > 0 or not P.order then NS.ZoneNext() else PlayAt(1) end
+        return
+    end
     if not P.order then return end
     local pos = P.pos + dir
     if pos < 1 then
@@ -124,6 +132,7 @@ function NS.Next() Advance(1) end
 function NS.Prev() Advance(-1) end
 
 local function TrackEnded()
+    if P.owner == "zone" then return NS.ZoneEnded() end
     local gap = NS.db.gap or 0
     if gap > 0 and not (P.pos >= #P.order and not Loops()) then
         -- Silence between tracks. StopMusic() would let the zone's music back in,
@@ -188,6 +197,29 @@ function NS.Release()
     NS.Changed()
 end
 
+-- Zone.lua plays one track of the zone's own music.
+function NS.PlayForZone(id, label)
+    Clear()
+    P.owner, P.ids, P.order, P.label = "zone", { id }, { 1 }, label
+    PlayAt(1)
+end
+
+-- The game's silence between zone tracks, held with the silent file so the
+-- game's own (unnamed) zone music doesn't start in it.
+function NS.ZoneGap(seconds, label)
+    Clear()
+    P.owner, P.label, P.gapUntil = "zone", label, Now() + seconds
+    PlayMusic(SILENCE)
+    NS.Changed()
+end
+
+function NS.ReleaseZone()
+    if P.owner ~= "zone" then return end
+    Clear()
+    StopMusic()
+    NS.Changed()
+end
+
 -- Where a rule's queue stands, so it can pick up there later.
 function NS.Place()
     if P.owner == "rule" and P.order then
@@ -196,14 +228,23 @@ function NS.Place()
 end
 
 -- The Stop button. Manual playback ends and the rules are asked again. If a
--- rule was playing, that rule is held off until a different one matches.
+-- rule was playing, that rule is held off until a different one matches. If
+-- OST was playing the zone's music, it stays out until the music set changes.
 function NS.Stop()
     if not P.owner then return end
-    local rule = P.owner == "rule" and P.rule or nil
+    local owner = P.owner
+    local rule = owner == "rule" and P.rule or nil
     Clear()
     StopMusic()
     NS.Changed()
-    if rule then NS.HoldRule(rule) else NS.CheckRules(true) end
+    if owner == "zone" then
+        NS.ZoneStopped()
+    elseif rule then
+        NS.HoldRule(rule)
+        NS.CheckRules(true)
+    else
+        NS.CheckRules(true)
+    end
 end
 
 function NS.SetShuffle(on)
