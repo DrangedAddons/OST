@@ -2,10 +2,8 @@
 
 ## 0.2.0
 
-- Track box: a small box fades in when a track starts, with its name, the place, and a star that adds it to Favourites. Top left by default. Settings pick one of eight spots or let you drag it, and set how long it stays, its size, and whether it shows for zone music, everything, or never. `/ost box` shows it now.
-- Zone music through OST: the game doesn't report which track its zone music is on, so with no rule playing OST now plays the zone's own tracks itself and can name them. It uses the game's music set for the zone, subzone or named building, day or night, with the place's intro music and the game's silences between tracks. Both parts can be turned off in the settings.
-- The rule action "Leave the game's music" is now "Leave it to the game": OST stays out of that place entirely, zone music included.
-- Next on a zone track gives another track of the zone. Stop on a zone track hands the place back to the game until the music set changes.
+- Track box: when OST starts a track, a small box fades in with its name, where it came from, and a star that adds it to Favourites. Top left by default. Settings pick one of eight spots or let you drag it, and set how long it stays, its size, and whether it shows for every track, only for tracks a rule starts, or never. `/ost box` shows it now.
+- The box doesn't name the game's own zone music: the game doesn't report which track that is.
 - The settings window has two columns: music, and the track box.
 
 ## 0.1.0

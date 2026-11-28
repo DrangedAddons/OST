@@ -5,7 +5,7 @@
 -- Data.lua lists every music file in the client with its length. This file
 -- turns it into lookups, and keeps the user's favourites and playlists.
 -- Playback is in Player.lua, the zone and condition rules in Rules.lua, the
--- zone's own music in Zone.lua, the pop-up track box in Box.lua.
+-- pop-up track box in Box.lua.
 local ADDON, NS = ...
 
 local DEFAULTS = {
@@ -19,12 +19,8 @@ local DEFAULTS = {
     shuffle = false,
     loop = true,        -- start a finished list over
     gap = 0,            -- seconds of silence between tracks
-    zone = {
-        on = true,      -- with no rule playing, OST plays the zone's own music (Zone.lua)
-        gaps = true,    -- with the game's silences between tracks
-    },
     box = {             -- the small "now playing" box (Box.lua)
-        show = "game",  -- "game" = for zone music only, "all", "never"
+        show = "all",   -- "all" = every track OST plays, "rule" = only what a rule started, "never"
         anchor = "TOPLEFT",
         movable = true,
         seconds = 8,

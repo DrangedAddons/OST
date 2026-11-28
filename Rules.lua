@@ -22,8 +22,6 @@ local function Flag(fn, ...)
     return v and true or false
 end
 
-NS.Flag = Flag
-
 local function InstanceType()
     if not IsInInstance then return "none" end
     local ok, _, kind = pcall(IsInInstance)
@@ -36,12 +34,6 @@ local function Hour()
     local ok, h = pcall(GetGameTime)
     if not ok or type(h) ~= "number" or issecret(h) then return 12 end
     return h
-end
-
--- Day for the "Day" and "Night" conditions and for a zone's day and night music.
-function NS.IsDay()
-    local h = Hour()
-    return h >= 6 and h < 18
 end
 
 -- In the order the "When" dropdown lists them.
@@ -59,8 +51,8 @@ NS.STATES = {
     { key = "dungeon",  label = "In a dungeon",          test = function() return InstanceType() == "party" end },
     { key = "raid",     label = "In a raid instance",    test = function() return InstanceType() == "raid" end },
     { key = "pvp",      label = "In a battleground",     test = function() local t = InstanceType(); return t == "pvp" or t == "arena" end },
-    { key = "day",      label = "Day (6:00 to 18:00)",   test = function() return NS.IsDay() end },
-    { key = "night",    label = "Night (18:00 to 6:00)", test = function() return not NS.IsDay() end },
+    { key = "day",      label = "Day (6:00 to 18:00)",   test = function() local h = Hour(); return h >= 6 and h < 18 end },
+    { key = "night",    label = "Night (18:00 to 6:00)", test = function() local h = Hour(); return h < 6 or h >= 18 end },
 }
 local stateByKey = {}
 for _, s in ipairs(NS.STATES) do stateByKey[s.key] = s end
@@ -68,7 +60,7 @@ for _, s in ipairs(NS.STATES) do stateByKey[s.key] = s end
 NS.ACTIONS = {
     { key = "list",    label = "Play a playlist" },
     { key = "silence", label = "Play nothing" },
-    { key = "game",    label = "Leave it to the game" },
+    { key = "game",    label = "Leave the game's music" },
 }
 
 ---------------------------------------------------------
@@ -139,7 +131,7 @@ function NS.RuleText(rule)
     if rule.action == "silence" then
         what = "play nothing"
     elseif rule.action == "game" then
-        what = "leave it to the game"
+        what = "the game's music"
     else
         local pl = NS.GetPlaylist(rule.list)
         if not pl then
@@ -160,7 +152,6 @@ local active        -- the rule in effect
 local activeSig     -- what it said when it was applied
 local held          -- a rule the user pressed Stop on; skipped until another one wins
 local pending, pendingAt, hasPending
-local didApply      -- a rule was applied or let go in this check
 
 local function Sig(rule)
     return rule and (rule.action .. ":" .. tostring(rule.list) .. ":" .. tostring(rule.shuffle)) or ""
@@ -184,13 +175,8 @@ local function Apply(rule)
     NS.SavePlace()
     active, activeSig = rule, Sig(rule)
     hasPending = false
-    didApply = true
-    if not rule then
+    if not rule or rule.action == "game" then
         NS.Release()
-    elseif rule.action == "game" then
-        -- Hands off entirely: not even OST's own playing of the zone's music.
-        NS.Release()
-        NS.ReleaseZone()
     elseif rule.action == "silence" then
         NS.SilenceForRule(rule, "Rule: " .. NS.RuleText(rule))
     else
@@ -209,14 +195,10 @@ function NS.MatchingRule()
     return Winner()
 end
 
--- True while a "leave it to the game" rule is in effect.
-function NS.GameRuleActive()
-    return active ~= nil and active.action == "game"
-end
-
 -- force = act now; otherwise a change has to hold for a moment first, so
 -- hopping on and off a mount or brushing a zone border doesn't restart the music.
-local function Check(force)
+function NS.CheckRules(force)
+    if not NS.db then return end
     local P = NS.player
     local win = NS.db.rulesOn and Winner() or nil
     if held then
@@ -251,15 +233,6 @@ local function Check(force)
     elseif GetTime() >= pendingAt then
         Apply(win)
     end
-end
-
--- Rules first, then the zone's own music for when no rule is playing. A rule
--- letting go hands over in the same frame, so the game's music doesn't slip in.
-function NS.CheckRules(force)
-    if not NS.db then return end
-    didApply = false
-    Check(force)
-    NS.ZoneCheck(force or didApply)
 end
 
 ---------------------------------------------------------

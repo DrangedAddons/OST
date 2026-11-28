@@ -2,10 +2,13 @@
 --  OST - the track box: what just started playing, with a favourite star
 --  Author: Dranged
 ---------------------------------------------------------
--- A small box that fades in when a track starts, stays a few seconds and fades
--- out. By default only for the zone's own music (Zone.lua), since that's the
--- music you didn't pick. The star adds the track to Favourites; a click on the
--- rest opens the main window.
+-- A small box that fades in when OST starts a track, stays a few seconds and
+-- fades out. The star adds the track to Favourites; a click on the rest opens
+-- the main window.
+--
+-- It only ever shows tracks OST itself is playing. The game has no call that
+-- says which track its own zone music is on, so the game's music is never
+-- named here, and OST doesn't play music in its place to have something to name.
 local ADDON, NS = ...
 local UI = NS.UI
 
@@ -164,7 +167,9 @@ function NS.TrackStarted(id)
     if not NS.db then return end
     local show = NS.db.box.show
     local P = NS.player
-    if show == "never" or (show ~= "all" and P.owner ~= "zone") then return end
+    if show == "never" or (show == "rule" and P.owner ~= "rule") then return end
+    -- The main window already shows what's playing.
+    if OSTFrame and OSTFrame:IsShown() then return end
     Present(id, P.label)
 end
 
@@ -181,7 +186,7 @@ function NS.PreviewBox()
     local line = P.label
     if not id then
         id = NS.cats[1] and NS.cats[1].ids[1]
-        line = "Zone music: " .. (NS.Where())
+        line = "Sample"
     end
     if id then Present(id, line) end
 end

@@ -40,21 +40,6 @@ local function Build()
     Row(UI.Slider(body, "Silence between tracks of a list (seconds)", 0, 120, 5, 260,
         function() return db.gap end, function(v) db.gap = v end), 48)
 
-    local zoneOn = Row(UI.Check(body, "Play the zone's own music through OST", function() return db.zone.on end, function(v)
-        db.zone.on = v
-        NS.CheckRules(true)
-        NS.Changed()
-    end))
-    local gaps = Row(UI.Check(body, "Keep the game's silences between zone tracks", function() return db.zone.gaps end,
-        function(v) db.zone.gaps = v end), 30)
-    local why = UI.Text(body, "The game doesn't tell addons which track its zone music is on. With the first box "
-        .. "ticked, OST plays the zone's own tracks itself when none of your rules is playing, so it can name them. "
-        .. "The game leaves 3 to 5 minutes of silence between zone tracks; untick the second box for music without a break.",
-        "GameFontDisableSmall")
-    Row(why, 76)
-    why:SetWidth(COL_W)
-    why:SetWordWrap(true)
-
     if NS.HasEllesmere() then
         Label("Window look")
         Row(UI.Dropdown(body, 260, function()
@@ -71,11 +56,14 @@ local function Build()
     Label("Pop up the track's name")
     Row(UI.Dropdown(body, 260, function()
         return {
-            { value = "game", label = "For the zone's own music" },
-            { value = "all", label = "For everything that plays" },
+            { value = "all", label = "For every track OST plays" },
+            { value = "rule", label = "Only when a rule starts a track" },
             { value = "never", label = "Never" },
         }
-    end, function() return db.box.show end, function(v) db.box.show = v end), 34)
+    end, function()
+        local v = db.box.show
+        return (v == "rule" or v == "never") and v or "all"
+    end, function(v) db.box.show = v end), 34)
 
     Label("Where")
     Row(UI.Dropdown(body, 260, function()
@@ -107,7 +95,8 @@ local function Build()
     reset:SetPoint("LEFT", preview, "RIGHT", 8, 0)
     y = y - 34
     local boxHelp = UI.Text(body, "The star in the box adds the track to your Favourites. Click the box to open the "
-        .. "music window. \"Show it now\" brings it up so you can drag it.", "GameFontDisableSmall")
+        .. "music window. \"Show it now\" brings it up so you can drag it. The box names tracks OST plays; the game "
+        .. "doesn't say which track its own zone music is on.", "GameFontDisableSmall")
     Row(boxHelp, 0)
     boxHelp:SetWidth(COL_W)
     boxHelp:SetWordWrap(true)
@@ -120,13 +109,6 @@ local function Build()
 
     local close = UI.Button(body, "Close", 100, 24, function() frame:Hide() end)
     close:SetPoint("BOTTOMRIGHT", 0, 0)
-
-    -- The silences only matter while OST plays the zone's music.
-    local oldRefresh = gaps.Refresh
-    function gaps:Refresh()
-        oldRefresh(self)
-        self:SetActive(db.zone.on)
-    end
 end
 
 function NS.ShowConfig()

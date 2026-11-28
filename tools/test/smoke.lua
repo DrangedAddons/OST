@@ -26,15 +26,14 @@ function IsResting() return false end
 function UnitOnTaxi() return false end
 function IsSwimming() return false end
 function IsStealthed() return false end
-local DEAD = false
-function UnitIsDeadOrGhost() return DEAD end
+function UnitIsDeadOrGhost() return false end
 function IsIndoors() return false end
 function IsInGroup() return false end
 function IsInInstance() return INSTANCE ~= "none", INSTANCE end
 function GetGameTime() return 12, 0 end
 
 local NS = LoadAddon(ADDON_DIR, "OST", { "Theme.lua", "Widgets.lua", "Window.lua", "Data.lua", "Core.lua",
-    "Player.lua", "Rules.lua", "Zone.lua", "Box.lua", "UI.lua", "Config.lua" })
+    "Player.lua", "Rules.lua", "Box.lua", "UI.lua", "Config.lua" })
 FireEvent("ADDON_LOADED", "OST")
 FireEvent("PLAYER_LOGIN")
 FireEvent("PLAYER_ENTERING_WORLD")
@@ -62,23 +61,7 @@ Check(#NS.cats >= 10 and #NS.regions >= 5, "categories and zone regions built")
 Check(NS.LIBRARY == nil, "raw data dropped after indexing")
 Check(NS.FmtTime(67) == "1:07" and NS.FmtTime(3700) == "1:01:40", "time format")
 Check(#NS.Search("stormwind") > 3, "search finds Stormwind tracks")
-local function InSet(id, set)
-    local s = NS.MUSICSETS[set]
-    for _, list in ipairs({ s[3], s[4] or {} }) do
-        for _, v in ipairs(list) do if v == id then return true end end
-    end
-    return false
-end
-local razorHill = NS.AREAMUSIC.Durotar[3]["Razor Hill"]
-Check(P.owner == "zone" and Last() == NS.INTROS[razorHill[2]][2][1], "at login, with no rules, OST plays the place's intro music")
-Pass(NS.TrackLen(P.id) + 1)
-Pass(P.gapUntil - NOW + 1)
-Check(P.owner == "zone" and InSet(Last(), razorHill[1]), "then the zone's own music")
--- The player and rule checks below run with zone mode off; it has its own section.
-OSTDB.zone.on = false
-NS.CheckRules(true)
-Check(P.owner == nil and STOPS == 1, "zone mode off hands the music back to the game")
-PLAYED, STOPS = {}, 0
+Check(#PLAYED == 0 and STOPS == 0, "silent at login with no rules")
 
 -- Manual play from a category.
 local cat = NS.cats[1]
@@ -259,122 +242,44 @@ Check(not OSTFrame:IsShown(), "/ost closes the window")
 OST_OnCompartmentClick()
 Check(OSTFrame:IsShown(), "compartment click opens it")
 
--- Zone mode: OST plays the zone's own music and the box names it.
+-- The track box: only for tracks OST itself plays.
 CVARS.Sound_EnableMusic = "1"
 OSTDB.rules, OSTDB.rulesOn = {}, true
+NS.Stop()
+played, stops = #PLAYED, STOPS
 ZONE, SUBZONE = "Elwynn Forest", "Goldshire"
-OSTDB.zone.on = true
-NS.CheckRules(true)
-local elwynn = NS.AREAMUSIC["Elwynn Forest"][1]
-Check(P.owner == "zone" and InSet(Last(), elwynn), "Elwynn's own music plays")
-Check(P.label == "Zone music: Goldshire", "labelled with the place: " .. tostring(P.label))
-Check(OSTBox ~= nil and OSTBox:IsShown() and OSTBox.id == P.id, "the box comes up for the zone track")
-Check(OSTBox.title:GetText() == NS.TrackName(P.id), "and names it")
-local zoneTrack = P.id
-OSTBox.star:Click()
-Check(NS.IsFav(zoneTrack), "the star in the box adds a favourite")
-OSTBox.star:Click()
-Check(not NS.IsFav(zoneTrack), "and takes it out again")
+Pass(10)
+Check(P.owner == nil and #PLAYED == played and STOPS == stops, "with no rule and no pick, OST plays nothing and leaves the game's music alone")
+Check(OSTBox == nil or not OSTBox:IsShown(), "and no box comes up for the game's music")
 
-Pass(NS.TrackLen(zoneTrack) + 1)
-Check(P.owner == "zone" and P.gapUntil ~= nil and Last():find("silence.mp3", 1, true), "the game's silence after a zone track")
-local gap = P.gapUntil - NOW
-Check(gap > 170 and gap <= 300, "three to five minutes of it: " .. gap)
-Check(not OSTBox:IsShown(), "the box has faded by then")
-Pass(gap + 1)
-Check(P.id ~= nil and P.id ~= zoneTrack and InSet(P.id, elwynn), "then a different track of the zone")
-Check(OSTBox:IsShown() and OSTBox.id == P.id, "with the box up again")
-OSTDB.zone.gaps = false
-local before = P.id
-Pass(NS.TrackLen(P.id) + 1)
-Check(P.id ~= nil and P.id ~= before and P.gapUntil == nil, "no silence when that's turned off")
-before = P.id
+NS.PlayList(ids, 1, "picked")
+Check(OSTBox == nil or not OSTBox:IsShown(), "no box while the main window is open")
+SlashCmdList.OST("")
 NS.Next()
-Check(P.owner == "zone" and P.id ~= before, "Next gives another track of the zone")
-OSTDB.zone.gaps = true
+Check(OSTBox ~= nil and OSTBox:IsShown() and OSTBox.id == ids[2], "the box comes up when OST starts a track")
+Check(OSTBox.title:GetText() == NS.TrackName(ids[2]) and OSTBox.sub:GetText() == "picked", "with the track's name and where it's from")
+local wasFav = NS.IsFav(ids[2])
+OSTBox.star:Click()
+Check(NS.IsFav(ids[2]) == not wasFav, "the star in the box toggles the favourite")
+OSTBox.star:Click()
+Check(NS.IsFav(ids[2]) == wasFav, "and back again")
+Pass(12)
+Check(not OSTBox:IsShown(), "the box fades after its time")
 
-SUBZONE = "Lion's Pride Inn"
-Pass(1)
-Check(InSet(P.id, elwynn), "a new place holds for a moment")
-Pass(2)
-Check(InSet(P.id, NS.INTERIORS["Lion's Pride Inn"]) and P.label == "Zone music: Lion's Pride Inn", "the inn's own music inside the inn")
-
--- The user's pick wins, then zone music comes straight back.
-local boxed = OSTBox.id
-NS.PlayList(ids, 1, "manual")
-Check(P.owner == "manual" and OSTBox.id == boxed, "no box for a track you picked yourself")
+OSTDB.box.show = "rule"
+NS.Next()
+Check(not OSTBox:IsShown(), "set to rules only, a pick of your own gets no box")
 NS.Stop()
-Check(P.owner == "zone" and InSet(P.id, NS.INTERIORS["Lion's Pride Inn"]), "after Stop the zone's music is back at once")
-
--- A "leave it to the game" rule keeps OST out.
-local hands = NS.NewRule()
-hands.action = "game"
-stops = STOPS
+local boxRule = NS.NewRule()
+boxRule.list, boxRule.zone = battle.id, "Elwynn Forest"
 Pass(3)
-Check(P.owner == nil and STOPS == stops + 1, "a leave-it-to-the-game rule turns zone mode off there")
-NS.DeleteRule(hands)
-Pass(3)
-Check(P.owner == "zone", "and it comes back when the rule is gone")
-
--- A rule's playlist over zone music, and back.
-local fav = NS.NewRule()
-fav.state, fav.zone = "combat", ""
-COMBAT = true
-Pass(1)
-Check(P.owner == "rule", "a rule takes over from zone music")
-COMBAT = false
-stops = STOPS
-Pass(3)
-Check(P.owner == "zone" and PLAYED[#PLAYED] == P.id, "zone music follows when the rule lets go")
-NS.DeleteRule(fav)
-
--- Stop on zone music hands this place back to the game.
-NS.Stop()
-Pass(5)
-Check(P.owner == nil, "Stop keeps OST out of this place's music")
-SUBZONE = "Goldshire"
-Pass(3)
-Check(P.owner == "zone" and InSet(P.id, elwynn), "until the music set changes")
-
--- Dead: the game's ghost music.
-DEAD = true
-Pass(3)
-Check(P.owner == nil, "zone mode steps back while you're dead")
-DEAD = false
-Pass(3)
-Check(P.owner == "zone", "and returns when you're alive")
-
--- Intro music, once per its delay.
-ZONE, SUBZONE = "Stormwind City", "Valley of Heroes"
-local intro = NS.INTROS[NS.AREAMUSIC["Stormwind City"][3]["Valley of Heroes"][2]]
-Pass(3)
-Check(P.id == intro[2][1], "the Valley of Heroes intro plays on the way in")
-SUBZONE = "Trade District"
-Pass(3)
-SUBZONE = "Valley of Heroes"
-played = #PLAYED
-Pass(3)
-Check(#PLAYED == played, "and not again within the hour")
-NOW = NOW + 3700
-SUBZONE = "Trade District"
-Pass(3)
-SUBZONE = "Valley of Heroes"
-Pass(3)
-Check(P.id == intro[2][1], "but again after it")
-ZONE, SUBZONE = "Nowhere At All", ""
-Pass(3)
-Check(P.owner == nil, "a place with no music set is left to the game")
-
--- Box settings.
-ZONE, SUBZONE = "Elwynn Forest", ""
+Check(P.owner == "rule" and OSTBox:IsShown() and OSTBox.id == P.id, "a track a rule starts gets the box")
 OSTDB.box.show = "never"
 OSTBox:Hide()
-Pass(3)
-Check(P.owner == "zone" and not OSTBox:IsShown(), "no box when it's set to never")
+NS.Next()
+Check(not OSTBox:IsShown(), "no box when it's set to never")
 OSTDB.box.show = "all"
-NS.PlayList(ids, 2, "picked")
-Check(OSTBox:IsShown() and OSTBox.id == ids[2] and OSTBox.sub:GetText() == "picked", "set to everything, your own picks get the box too")
-NS.Stop()
+
 OSTDB.box.anchor = "BOTTOMRIGHT"
 NS.PlaceBox()
 Check(OSTBox:GetPoint() == "BOTTOMRIGHT", "the box moves to the chosen corner")
@@ -386,8 +291,8 @@ OSTBox:Hide()
 SlashCmdList.OST("box")
 Check(OSTBox:IsShown(), "/ost box shows it")
 SlashCmdList.OST("config")
-OSTDB.zone.on = false
-NS.CheckRules(true)
-Check(P.owner == nil, "zone mode off: back to the game's music")
+NS.DeleteRule(boxRule)
+Pass(3)
+Check(P.owner == nil, "the rule gone, the game's music is back")
 
 FAILS = fails

@@ -23,7 +23,6 @@ Data.lua
 Core.lua
 Player.lua
 Rules.lua
-Zone.lua
 Box.lua
 UI.lua
 Config.lua

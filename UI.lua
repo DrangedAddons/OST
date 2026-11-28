@@ -434,7 +434,7 @@ local function BuildRules(page)
     rul.where:SetJustifyH("RIGHT")
 
     local hint = UI.Text(page, "The first rule that matches wins, so put specific rules above general ones. "
-        .. "With no matching rule you hear the zone's own music. \"Leave it to the game\" keeps OST out of a place altogether.",
+        .. "While a rule's playlist plays, the zone's own music stays off. With no matching rule you hear the game's music.",
         "GameFontDisableSmall")
     hint:SetPoint("TOPLEFT", 2, -26)
     hint:SetWidth(BODY_W - 4)
@@ -593,14 +593,14 @@ local function BarRefresh()
     elseif P.silent then
         bar.title:SetText("|cff808080Silence|r")
     else
-        bar.title:SetText("|cff808080Nothing of OST's is playing. The game's own music is on.|r")
+        bar.title:SetText("|cff808080Nothing playing. The game's own music is on.|r")
     end
     local off = NS.MusicOff()
     bar.musicOn:SetShown(off)
     if off then
         bar.source:SetText("|cffff5555Music is turned off in the game's sound options.|r")
     elseif P.owner then
-        local where = (P.order and P.owner ~= "zone") and ("   track " .. P.pos .. " of " .. #P.order) or ""
+        local where = P.order and ("   track " .. P.pos .. " of " .. #P.order) or ""
         bar.source:SetText((P.label or "") .. where)
     else
         bar.source:SetText("")
@@ -608,7 +608,7 @@ local function BarRefresh()
     local playing = P.owner ~= nil
     bar.stop:SetEnabled(playing)
     bar.prev:SetEnabled(P.order ~= nil)
-    bar.next:SetEnabled(P.order ~= nil or P.owner == "zone")
+    bar.next:SetEnabled(P.order ~= nil)
 end
 
 local function BarTick()
@@ -671,8 +671,7 @@ local function BuildBar(body)
     bar.stop = UI.Button(f, "Stop", 70, 24, function() NS.Stop() end)
     bar.stop:SetPoint("LEFT", bar.prev, "RIGHT", 6, 0)
     Tip(bar.stop, "Stop", "Stops what you picked and goes back to your rules. Stopping a rule's music holds "
-        .. "that rule off until another one matches. Stopping the zone's music hands it back to the game "
-        .. "until you reach a place with different music.")
+        .. "that rule off until another one matches.")
     bar.next = UI.Button(f, "Next", 70, 24, function() NS.Next() end)
     bar.next:SetPoint("LEFT", bar.stop, "RIGHT", 6, 0)
 
