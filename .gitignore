@@ -1,0 +1,8 @@
+# OS / editor clutter
+Thumbs.db
+.DS_Store
+*.bak
+__pycache__/
+
+# Downloaded listfile and game tables (tools/build_data.py)
+tools/cache/
