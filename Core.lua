@@ -16,6 +16,7 @@ local DEFAULTS = {
     nextList = 1,       -- the next playlist's id
     rules = {},         -- see Rules.lua
     rulesOn = true,     -- play by the rules
+    openOnZone = true,  -- the window opens with the search set to the zone you're in
     shuffle = false,
     loop = true,        -- start a finished list over
     gap = 0,            -- seconds of silence between tracks
@@ -109,20 +110,46 @@ function NS.TotalLen(ids)
     return total
 end
 
--- Every track whose name, group or category contains the text.
+-- What the game plays in every zone whose name contains the text, then every
+-- track whose own name, group or category contains it.
 function NS.Search(text)
     text = text:lower()
-    local out = {}
+    local out, seen = {}, {}
+    for _, region in ipairs(NS.regions) do
+        for _, zone in ipairs(region.groups) do
+            if zone.name:lower():find(text, 1, true) then
+                for _, id in ipairs(zone.ids) do
+                    if not seen[id] then
+                        seen[id] = true
+                        out[#out + 1] = id
+                    end
+                end
+            end
+        end
+    end
     for _, cat in ipairs(NS.cats) do
         for _, id in ipairs(cat.ids) do
             local t = NS.tracks[id]
-            if t.name:lower():find(text, 1, true) or t.group:lower():find(text, 1, true)
-                or t.cat:lower():find(text, 1, true) then
+            if not seen[id] and (t.name:lower():find(text, 1, true) or t.group:lower():find(text, 1, true)
+                or t.cat:lower():find(text, 1, true)) then
+                seen[id] = true
                 out[#out + 1] = id
             end
         end
     end
     return out
+end
+
+-- True when the Zones list has music for a zone of exactly this name.
+function NS.ZoneHasMusic(name)
+    name = name:lower()
+    if name == "" then return false end
+    for _, region in ipairs(NS.regions) do
+        for _, zone in ipairs(region.groups) do
+            if zone.name:lower() == name then return true end
+        end
+    end
+    return false
 end
 
 ---------------------------------------------------------

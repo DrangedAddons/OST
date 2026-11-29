@@ -36,7 +36,9 @@ local function Build()
         NS.Changed()
     end))
     Row(UI.Check(body, "Start a finished list over", function() return db.loop end,
-        function(v) db.loop = v end), 34)
+        function(v) db.loop = v end))
+    Row(UI.Check(body, "Open on the music of the zone I'm in", function() return db.openOnZone end,
+        function(v) db.openOnZone = v end), 34)
     Row(UI.Slider(body, "Silence between tracks of a list (seconds)", 0, 120, 5, 260,
         function() return db.gap end, function(v) db.gap = v end), 48)
 

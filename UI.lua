@@ -759,7 +759,21 @@ local function Build()
     total:SetPoint("RIGHT", settings, "LEFT", -10, 0)
 
     BuildBar(body)
-    frame:HookScript("OnShow", function() ShowTab(current) end)
+    frame:HookScript("OnShow", function()
+        -- Open on the zone you're standing in: its name goes in the search box,
+        -- which lists what the game plays there. A zone with no music listed
+        -- leaves the search alone, or clears it if it still holds the last zone.
+        if NS.db.openOnZone then
+            local zone = NS.Where()
+            if NS.ZoneHasMusic(zone) then
+                lib.search, lib.auto = zone, zone
+                lib.list.offset = 0
+            elseif lib.auto and lib.search == lib.auto then
+                lib.search, lib.auto = "", nil
+            end
+        end
+        ShowTab(current)
+    end)
     frame:HookScript("OnHide", function() UI.CloseMenu() end)
 end
 

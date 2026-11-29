@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- The window opens with the search set to the zone you're in, listing the music the game plays there. A setting turns this off.
+- Search now also finds zones: type a zone's name to list its music.
+
 ## 0.2.0
 
 - Track box: when OST starts a track, a small box fades in with its name, where it came from, and a star that adds it to Favourites. Top left by default. Settings pick one of eight spots or let you drag it, and set how long it stays, its size, and whether it shows for every track, only for tracks a rule starts, or never. `/ost box` shows it now.

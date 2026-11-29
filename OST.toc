@@ -2,7 +2,7 @@
 ## Title: OST
 ## Notes: Browse and play the game's music, keep favourites and playlists, and set rules for which playlist replaces the zone music where and when.
 ## Author: Dranged
-## Version: 0.2.0
+## Version: 0.3.0
 ## X-DrangedAddons-Games: _forever_
 ## X-DrangedHub-Frame: OSTConfig
 ## X-DrangedHub-Open: /ost config

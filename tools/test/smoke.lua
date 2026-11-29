@@ -215,9 +215,44 @@ zoneRule.list = "fav"
 Pass(3)
 Check(P.rule == zoneRule and Last() == OSTDB.favorites[1], "favourites work as a rule's playlist")
 
--- The window.
+-- The window. It opens on the zone you're in.
+Check(#NS.Search("durotar") > 0 and NS.ZoneHasMusic("DUROTAR") and not NS.ZoneHasMusic("Nowhere"), "search finds a zone's music by the zone's name")
+local durotar
+for _, region in ipairs(NS.regions) do
+    for _, zone in ipairs(region.groups) do
+        if zone.name == "Durotar" then durotar = zone end
+    end
+end
+local found = NS.Search("durotar")
+local lead = true
+for i, id in ipairs(durotar.ids) do if found[i] ~= id then lead = false end end
+Check(lead and #found >= #durotar.ids, "the zone's own tracks lead the results, in the zone's order")
 SlashCmdList.OST("")
 Check(OSTFrame ~= nil and OSTFrame:IsShown(), "/ost opens the window")
+local function Listed()
+    local n = 0
+    for _ in pairs(NS.Search(ZONE)) do n = n + 1 end
+    return n
+end
+local function SearchText()
+    for _, f in ipairs({ OSTFrame.body:GetChildren() }) do
+        for _, page in ipairs({ f:GetChildren() }) do
+            if page._type == "EditBox" and page:GetText() == ZONE then return page:GetText() end
+        end
+    end
+end
+Check(SearchText() == "durotar" and Listed() > 0, "the search box opens on the zone you're in")
+SlashCmdList.OST("")
+ZONE = "Nowhere At All"
+SlashCmdList.OST("")
+Check(SearchText() == nil, "a zone with no music listed clears the auto-filled search")
+OSTDB.openOnZone = false
+SlashCmdList.OST("")
+ZONE = "Durotar"
+SlashCmdList.OST("")
+Check(SearchText() == nil, "and nothing is filled in with the setting off")
+OSTDB.openOnZone = true
+ZONE = "durotar"
 NS.ShowTab("playlists")
 NS.ShowTab("rules")
 NS.ShowTab("library")

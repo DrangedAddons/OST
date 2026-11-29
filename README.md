@@ -10,7 +10,9 @@ WoW Forever addon. A music player for the game's own soundtrack: browse every mu
 
 - **Soundtrack** lists them by where they come from: Forever's new zones, Forever's versions of the classic themes, the original zone, city and tavern music, events, login screens, and the tracks from later expansions that ship in the client.
 - **Zones** lists what the game itself plays in each zone, dungeon, raid and battleground.
-- **Search** filters across everything as you type.
+- **Search** filters across everything as you type. A zone's name lists the music the game plays there.
+
+The window opens with the search set to the zone you're in, so the first thing you see is that zone's music. Clear the box to browse everything; a setting turns this off.
 
 Click a track to play from there. The star adds it to Favourites, `+` adds it to a playlist, and "Add all to..." adds the whole list.
 
